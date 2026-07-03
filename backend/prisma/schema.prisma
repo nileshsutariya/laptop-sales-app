@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  firstName String
+  lastName  String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotes    Quote[]
+
+  @@map("users")
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  firstName String
+  lastName  String
+  address   String?
+  company   String?
+  email     String   @unique
+  phone     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotes    Quote[]
+
+  @@map("contacts")
+}
+
+model CatalogItem {
+  id          String   @id @default(uuid())
+  barcode     String   @unique
+  name        String
+  price       Decimal  @db.Decimal(10, 2)
+  description String?
+  imageUrl    String?
+  rating      Float    @default(0)
+  stock       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  quoteItems  QuoteItem[]
+
+  @@map("catalog_items")
+}
+
+model Quote {
+  id          String      @id @default(uuid())
+  quoteNumber String      @unique
+  contactId   String
+  contact     Contact     @relation(fields: [contactId], references: [id])
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  status      QuoteStatus @default(DRAFT)
+  totalAmount Decimal     @db.Decimal(10, 2) @default(0)
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  items       QuoteItem[]
+
+  @@map("quotes")
+}
+
+model QuoteItem {
+  id            String      @id @default(uuid())
+  quoteId       String
+  quote         Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  catalogItemId String
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id])
+  quantity      Int         @default(1)
+  unitPrice     Decimal     @db.Decimal(10, 2)
+
+  @@map("quote_items")
+}
